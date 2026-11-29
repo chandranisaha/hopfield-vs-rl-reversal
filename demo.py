@@ -1,4 +1,4 @@
-"""Demo (one to two minutes): the whole project in miniature.
+"""Demo (a few seconds): the whole project in miniature.
 
 1. Four agents (Q-learning, Q + stickiness, Hopfield episodic memory, hybrid) play the
    same probabilistic reversal session.
@@ -7,7 +7,7 @@
 3. Model fitting and recovery: data are simulated from the Hopfield agent, all four
    models are fitted by maximum likelihood, and BIC picks the generating model.
 
-Usage:  python demo.py [seed]          Output: figures/demo.png + a table in the terminal
+Usage:  python demo.py [seed]          Output: figures/demo.pdf + a table in the terminal
 """
 
 import os
@@ -121,7 +121,7 @@ def main():
            title="Model fits to Hopfield-agent data")
     panel_label(ax, "C")
     save(fig, os.path.join(FIGURES, "demo"))
-    print(f"\nFigure written to {os.path.join(FIGURES, 'demo.png')}")
+    print(f"\nFigure written to {os.path.join(FIGURES, 'demo.pdf')}")
 
 
 if __name__ == "__main__":
