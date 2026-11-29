@@ -26,18 +26,28 @@ hopfield_rl/            the library
   likelihood.py         exact choice likelihood of every model (+ analytic gradients)
   fitting.py            bounded multi-start maximum likelihood, grid over (L, M), cross-validation
   ibl.py                download and cleaning of the IBL mouse data
+  datasets.py           common trial table for the human and rat data (checks, reversal points)
+  human.py              cleaning of the human data into the common table
+  rat.py                cleaning of the rat data into the common table
   experiments.py        simulation / recovery building blocks, parallel map
   plotting.py           shared figure style
 scripts/                one script per analysis step (run in order)
-tests/test_core.py      unit tests
+tests/test_core.py      unit tests of the models, likelihoods and fitting
+tests/test_datasets.py  unit tests of the common trial table
 demo.py                 short end-to-end demo
-data/                   IBL trial table (created by scripts/04_download_ibl.py)
+data/                   cleaned IBL trial table and session list (see Data)
+data/human/, data/rat/  cleaned trial tables (trials.csv.gz) and SOURCE.md
 results/                numbers behind every figure (JSON / NPZ)
-figures/                all figures (PDF + PNG)
+results/ibl/, results/human/, results/rat/
+                        per-subject fits (one JSON + one NPZ per mouse, person or rat)
+figures/                all figures (the PDFs are committed; PNG copies are ignored by git)
 report/                 the report (LaTeX source + PDF)
 docs/                   project proposal
-presentation/           presentation slides (Beamer PDF)
+presentation/           presentation slides (source and PDF)
 ```
+
+The cleaned IBL table `data/ibl_trials.csv.gz` is committed, so running script 4
+(the download) is optional.
 
 ## Setup
 
@@ -47,8 +57,10 @@ Python 3.10 or newer.
 python -m venv .venv
 .venv\Scripts\activate            # Windows   (Linux/macOS: source .venv/bin/activate)
 pip install "numpy>=1.26" "scipy>=1.11" "matplotlib>=3.8" "pandas>=2.0" "pyarrow>=14" "ONE-api>=3.0" "pytest>=7"
-python -m pytest tests -q         # 20 tests, about 10 s
+python -m pytest tests -q         # 28 tests, about 5 s
 ```
+
+The 28 tests are 20 in `tests/test_core.py` and 8 in `tests/test_datasets.py`.
 
 ## Demo
 
@@ -56,10 +68,10 @@ python -m pytest tests -q         # 20 tests, about 10 s
 python demo.py
 ```
 
-Runs in one to two minutes: the four agents play one reversal session, the retrieval
+Runs in about 5 s on a 14-core PC: the four agents play one reversal session, the retrieval
 weights of the Hopfield memory are shown for a blurred and a sharp memory, and all four
 models are fitted to the Hopfield agent's choices (BIC selects the generating model).
-Output: a table in the terminal and `figures/demo.png`.
+Output: a table in the terminal and `figures/demo.pdf` (plus a PNG copy).
 
 ## Reproducing every result
 
@@ -75,14 +87,22 @@ Run the scripts in order from the project root. Each one writes its numbers to
 | 5 | `python scripts/05_fit_ibl.py` | fits all models to every mouse; 5-fold cross-validation over sessions; posterior-predictive simulations | about 4 h |
 | 6 | `python scripts/06_ibl_figures.py` | model comparison statistics (CV log-likelihood, BIC, sign tests) and figures | 1 min |
 | 7 | `python scripts/07_ibl_recovery.py` | model recovery repeated on the mouse task (synthetic mice with known mechanism) | about 45 min |
+| 8 | `python scripts/08_fit_dataset.py --dataset rat` | fits all models to every rat; 4-fold cross-validation over doses; posterior-predictive simulations → `results/rat/`, `results/rat_fits.json` | approx. 40 s† |
+| 8 | `python scripts/08_fit_dataset.py --dataset human` | the same for every participant; 2-fold cross-validation over test and retest → `results/human/`, `results/human_fits.json` | approx. 4 min† |
+| 9 | `python scripts/09_dataset_figures.py --dataset rat` | model comparison statistics and figures → `results/rat_summary.json`, `figures/fig10_rat_*` | approx. 30 s† |
+| 9 | `python scripts/09_dataset_figures.py --dataset human` | the same for the humans → `results/human_summary.json`, `figures/fig9_human_*` | approx. 30 s† |
+| 10 | `python scripts/10_dataset_recovery.py --dataset rat` | model recovery on the rat task → `results/rat_recovery.json`, `figures/rat_recovery.pdf` | approx. 20 s† |
+| 10 | `python scripts/10_dataset_recovery.py --dataset human` | model recovery on the human task → `results/human_recovery.json`, `figures/human_recovery.pdf` | approx. 2 min† |
+| 11 | `python scripts/11_cross_dataset_figure.py` | reversal curves of humans and rats with the Q-learning and Hopfield simulations (Fig. 6 of the report) → `figures/fig11_cross_dataset.pdf` | |
 
-\* on a 12-thread laptop with 6 worker processes. Set the environment variable
+\* on a 12-thread laptop with 6 worker processes. † on a 14-core PC, also with 6
+worker processes. Set the environment variable
 `HRL_WORKERS` to change the number of worker processes (each needs about 200 MB of
-memory). Scripts 2, 3 and 7 accept `--plot-only` to redraw figures from stored
-results; scripts 1–3 and 5 accept `--quick` for a fast, low-precision test run. Scripts 5
-and 7 are resumable: finished fits are stored in `results/ibl/parts/` and
-`results/ibl_recovery_parts/` and skipped when the script is started again. Keep the
-computer awake while script 5 runs.
+memory). Scripts 2, 3, 7 and 10 accept `--plot-only` to redraw figures from stored
+results; scripts 1–3, 5 and 8 accept `--quick` for a fast, low-precision test run. Scripts 5,
+7, 8 and 10 are resumable: finished fits are stored in `results/ibl/parts/`,
+`results/ibl_recovery_parts/` and `results/<dataset>/parts/` and skipped when the script
+is started again. Keep the computer awake while script 5 runs.
 
 ## Data
 
@@ -136,6 +156,15 @@ term); "arms" are the left and right choices and the reward is the water reward.
 supplementary models "Hopfield + κ" and "Hybrid + κ" add the stickiness term of Model 2
 to Models 3 and 4.
 
+## Model weights
+
+No neural network is trained in this project. The fitted model parameters of every
+subject (the model weights of this project) are stored in
+`results/<dataset>/<subject>.json` and collected in `results/<dataset>_fits.json`
+(`<dataset>` is `ibl`, `human` or `rat`); they include the parameters re-fitted on each
+cross-validation fold. The per-trial arrays (held-out log-likelihood, predicted choice
+probabilities, posterior-predictive simulations) are in the matching `.npz` files.
+
 ## Main results
 
 * **Sanity checks.** Q-values converge to the true arm values (0.790 / 0.191 for 0.8 / 0.2).
@@ -173,14 +202,16 @@ cleaning steps for each are in its `SOURCE.md`.
   12 rats, one session per quinpirole dose (0, 0.025, 0.1, 0.25 mg/kg), 7,759 trials,
   reversal after 8 correct choices in a row, reward 0.79 / 0.20.
 
-```bash
-python scripts/08_fit_dataset.py --dataset human        # or --dataset rat
-python scripts/09_dataset_figures.py --dataset human    # results/human_summary.json, figures/fig9_human_*
-python scripts/10_dataset_recovery.py --dataset human   # results/human_recovery.json
-```
+The cleaned tables are committed and scripts 8–10 (see the run order above) read them
+directly. The raw downloads are not committed on purpose (`data/<dataset>/raw/` is
+ignored by git); get them from the DOI given in each `SOURCE.md`, put them in
+`data/<dataset>/raw/`, and rebuild the cleaned tables with `hopfield_rl/human.py` and
+`hopfield_rl/rat.py`:
 
-The rat figures are `figures/fig10_rat_*`. Raw downloads go in `data/<dataset>/raw/`
-(ignored by git); `hopfield_rl/human.py` and `hopfield_rl/rat.py` rebuild the tables.
+```bash
+python -c "from hopfield_rl import human; human.build('data/human/raw/RL_Data_Retest_R_wo.txt', 'data/human/trials.csv.gz')"
+python -c "from hopfield_rl import rat; rat.build('data/rat/raw/Alsio_2019_quinpirole_PRL.csv', 'data/rat/trials.csv.gz')"
+```
 
 * **Humans (2-fold CV over test and retest).** Q-learning and Q + stickiness win most
   participants (46 and 53 of 150 among the four proposed models; Hopfield 27, hybrid 24).
