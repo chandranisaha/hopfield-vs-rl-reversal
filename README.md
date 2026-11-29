@@ -130,9 +130,8 @@ and 8 accept `--quick` for a fast, low-precision test run; its outputs get a `_q
 suffix (ignored by git), so the committed results are never overwritten. Scripts 5,
 7, 8 and 10 are resumable: finished fits are stored in `results/ibl/parts/`,
 `results/ibl_recovery_parts/` and `results/<dataset>/parts/` and skipped when the script
-is started again. Keep the computer awake while script 5 runs. Redrawing a figure
-rewrites its PDF even when nothing changed (new date stamp and font data), so git may
-show committed PDFs as modified after a run.
+is started again. Keep the computer awake while script 5 runs. Figures are saved without
+a date stamp, so redrawing a figure from the same results gives the same PDF.
 
 ### Figures in the report
 
