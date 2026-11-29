@@ -11,9 +11,25 @@ switches without warning:
   situation (Model 3), alone or mixed with Q-learning (Model 4).
 
 It has three parts: (i) simulation of the agents on a probabilistic reversal task,
-(ii) parameter and model recovery, (iii) fits to real mouse choices from the
-International Brain Laboratory (IBL). The full write-up is in
-[report/report.pdf](report/report.pdf).
+(ii) parameter and model recovery, (iii) fits to real choices of mice from the
+International Brain Laboratory (IBL), of 150 humans and of 12 rats on reversal tasks.
+
+* Report: [report/report.pdf](report/report.pdf)
+* Slides: [presentation/slides.pdf](presentation/slides.pdf)
+  (PowerPoint copy: [presentation/slides.pptx](presentation/slides.pptx))
+
+## Quick start
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m pytest tests -q          # 28 tests, a few seconds
+python demo.py                     # the whole project in miniature, a few seconds
+```
+
+Every number and figure in the report comes from the committed files in `results/`
+and `figures/`; the run order below rebuilds them.
 
 ## Layout
 
@@ -56,11 +72,21 @@ Python 3.10 or newer.
 ```bash
 python -m venv .venv
 .venv\Scripts\activate            # Windows   (Linux/macOS: source .venv/bin/activate)
-pip install "numpy>=1.26" "scipy>=1.11" "matplotlib>=3.8" "pandas>=2.0" "pyarrow>=14" "ONE-api>=3.0" "pytest>=7"
+pip install -r requirements.txt
+```
+
+`requirements.txt` lists numpy, scipy, matplotlib, pandas, pyarrow, ONE-api (only
+needed for the IBL download in script 4) and pytest.
+
+## Tests
+
+```bash
 python -m pytest tests -q         # 28 tests, about 5 s
 ```
 
-The 28 tests are 20 in `tests/test_core.py` and 8 in `tests/test_datasets.py`.
+The 28 tests are 20 in `tests/test_core.py` (environment, agents, Hopfield networks,
+exact likelihood and gradients, fitting) and 8 in `tests/test_datasets.py` (the common
+trial table of the human and rat data).
 
 ## Demo
 
@@ -103,6 +129,22 @@ results; scripts 1–3, 5 and 8 accept `--quick` for a fast, low-precision test 
 7, 8 and 10 are resumable: finished fits are stored in `results/ibl/parts/`,
 `results/ibl_recovery_parts/` and `results/<dataset>/parts/` and skipped when the script
 is started again. Keep the computer awake while script 5 runs.
+
+### Figures in the report
+
+| Report | File | Made by |
+|---|---|---|
+| Fig. 1 | `figures/fig1_sanity.pdf` | script 1 |
+| Fig. 2 | `figures/fig2_behaviour.pdf` | script 2 |
+| Fig. 3 | `figures/fig5_model_recovery.pdf` | script 3 |
+| Fig. 4 | `figures/fig6_ibl_comparison.pdf` | script 6 |
+| Fig. 5 | `figures/fig7_ibl_switch.pdf` | script 6 |
+| Fig. 6 | `figures/fig11_cross_dataset.pdf` | script 11 |
+| Table I | `results/ibl_summary.json` | script 6 |
+| Table II | `results/{ibl,human,rat}_summary.json`, `results/*_recovery*.json` | scripts 6, 7, 9, 10 |
+
+The other figures (`fig3`, `fig4`, `fig8`, `fig9_human_*`, `fig10_rat_*`,
+`*_recovery.pdf`, `demo.pdf`) are supplementary and are used in the slides.
 
 ## Data
 
