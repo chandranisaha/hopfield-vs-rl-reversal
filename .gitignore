@@ -35,3 +35,8 @@ report/*.blg
 # os files
 .DS_Store
 Thumbs.db
+
+# outputs of --quick test runs
+results/*_quick/
+results/*_quick.json
+figures/*_quick.pdf
