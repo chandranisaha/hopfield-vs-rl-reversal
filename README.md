@@ -43,7 +43,7 @@ results/ibl/, results/human/, results/rat/
 figures/                all figures (the PDFs are committed; PNG copies are ignored by git)
 report/                 the report (LaTeX source + PDF)
 docs/                   project proposal
-presentation/           presentation slides (source and PDF)
+presentation/           presentation slides (Beamer source, PDF and a PowerPoint copy)
 ```
 
 The cleaned IBL table `data/ibl_trials.csv.gz` is committed, so running script 4
