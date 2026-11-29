@@ -1,11 +1,4 @@
-"""Unit tests for the common trial table (hopfield_rl/datasets.py): run with  python -m pytest tests -q
-
-Assumptions to check against hopfield_rl/datasets.py:
-* validate raises ValueError for every kind of bad table;
-* an unknown better_arm is stored as NaN (an empty cell in the csv);
-* reversal_points returns positions i in the subject's trial sequence with
-  better_arm[i] != better_arm[i - 1], i.e. the first trial of the new block.
-"""
+"""Unit tests for the common trial table (hopfield_rl/datasets.py): run with  python -m pytest tests -q"""
 
 import os
 import sys
