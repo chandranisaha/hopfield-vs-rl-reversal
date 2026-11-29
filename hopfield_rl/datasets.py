@@ -1,4 +1,4 @@
-"""Common trial table for the new reversal datasets (human, rat).
+"""Common trial table for the human and rat reversal datasets.
 
 Every dataset is cleaned into one long table with a row per trial:
 
