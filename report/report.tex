@@ -31,20 +31,21 @@ Hyderabad, India}
 When the better of two options changes, an animal can adapt either by slowly updating a running value for each
 option or by recalling specific past episodes that resemble the present situation. We compared these two accounts
 using Q-learning (with and without a choice stickiness term), an episodic memory implemented as a modern or a
-classical Hopfield network, and a hybrid of the two. In simulations of a probabilistic reversal task, each component
-behaved as expected from theory, a memory with a short window adapted as quickly as the best Q-learner, and long
-windows or blurred retrieval produced interference. Model identity and parameters could be recovered from 1000
-simulated choices (92.5\,\% correct model identification with BIC). We then fitted all models to 142\,219 choices
-of 14 mice from the International Brain Laboratory biased-block task. The Hopfield model predicted held-out choices
-better than Q-learning in every mouse and reproduced the shift in choices after a block switch most closely.
-However, Q-learning with stickiness predicted choices at least as well (best of the four proposed models in 9 of 14
-mice), and the fitted memory reduced to an average of the last two outcomes, with no similarity-based retrieval.
-Our results therefore support a fast, short-lived outcome trace in addition to choice stickiness, but give no
-evidence that mice use an associative episodic memory in this task.
+classical Hopfield network, and a hybrid of the two. In simulations of a probabilistic reversal task, a memory with
+a short window adapted as quickly as the best Q-learner, while long windows or blurred retrieval produced
+interference. Model identity could be recovered from 1000 simulated choices (92.5\,\% correct with BIC). We then
+fitted all models to 142\,219 choices of 14 mice from the International Brain Laboratory biased-block task and to
+reversal learning data from 150 humans and 12 rats. In mice the Hopfield model beat Q-learning in every animal and
+best reproduced the shift after a block switch, but Q-learning with stickiness predicted held-out choices at least
+as well (best of the four proposed models in 9 of 14 mice). In humans Q-learning beat the Hopfield model
+in 104 of 150 participants, and in rats the two did not differ. In all three data sets the fitted memory held only
+the last two trials in most subjects. Our results support a fast, short-lived outcome trace in addition to choice
+stickiness, but give no evidence for an associative episodic memory in these tasks.
 \end{abstract}
 
 \begin{IEEEkeywords}
-reinforcement learning, episodic memory, Hopfield networks, reversal learning, model comparison, mouse behaviour
+reinforcement learning, episodic memory, Hopfield networks, reversal learning, model comparison, animal and human
+behaviour
 \end{IEEEkeywords}
 
 \section{Introduction}
@@ -61,8 +62,9 @@ In this project we asked whether a Hopfield-based episodic memory explains adapt
 option better than incremental RL, or in combination with it. The work has three parts. First, we built RL and
 Hopfield memory agents and compared their behaviour on a simulated probabilistic reversal task. Second, we checked
 whether the models and their parameters can be identified from choices alone. Third, we fitted the models to the
-choices of mice from the International Brain Laboratory (IBL)~\cite{ibl2021}. Only behaviour was modelled. All code
-was written by us in Python using NumPy, SciPy and Matplotlib.
+choices of mice from the International Brain Laboratory (IBL)~\cite{ibl2021} and to two true reversal tasks, one in
+humans~\cite{williams2025} and one in rats~\cite{alsio2019}. Only behaviour was modelled. The code link is given at
+the end of the report.
 
 \section{Methods}
 
@@ -70,8 +72,7 @@ was written by us in Python using NumPy, SciPy and Matplotlib.
 In the simulated task the agent chooses between two arms. The better arm is rewarded with probability 0.8 and the
 other with 0.2, and the identity of the better arm switches after a random number of trials drawn uniformly from 20
 to 40. Each simulated session has 1000 trials. On trial $t$ the agent chooses $c_t\in\{1,2\}$ and receives
-$r_t\in\{0,1\}$. All agents share one interface (\texttt{choose} and \texttt{update}), so every experiment can be run
-on every model without changes.
+$r_t\in\{0,1\}$.
 
 \textit{Model 1 (Q-learning; $\alpha,\theta$).} The chosen arm is updated as
 $Q_{t+1}(c_t)=Q_t(c_t)+\alpha\,(r_t-Q_t(c_t))$ with $Q_1=0.5$, and choices follow a softmax,
@@ -112,12 +113,11 @@ computed from the values before that trial. A fast implementation (Q-learning as
 statistics per arm and match level for the memory) was checked against a direct replay of the data through the
 agents, and its analytic gradients against finite differences.
 
-Continuous parameters were estimated by minimising the negative log-likelihood with L-BFGS-B in
+Continuous parameters were estimated~\cite{daw2011,wilson2019} by minimising the negative log-likelihood with L-BFGS-B in
 \texttt{scipy.optimize}, with bounds $\alpha,\lambda\in[0,1]$, $\theta\in[0,50]$, $\beta\in[0,10]$ and
 $\kappa\in[-5,5]$, from several random starting points. The integer parameters $L\in\{1,2,3\}$ and $M$ (powers of
 two) were fitted by an outer grid search, optimising the continuous parameters in every cell. Since the likelihood
-of the hybrid has several local optima, it was also started from the optima of its two nested models. This follows
-standard practice for fitting behavioural models~\cite{daw2011,wilson2019}.
+of the hybrid has several local optima, it was also started from the optima of its two nested models.
 
 \subsection{Recovery analyses}
 Following~\cite{wilson2019}, we simulated 100 data sets of 1000 trials per model with random parameters
@@ -136,8 +136,8 @@ recent biased-block sessions of each, sessions with at least 200 completed trial
 with at least 10 such sessions. The final data set has 14 mice from 9 laboratories, 208 sessions and 142\,219 trials
 (80\,\% correct). Trials without a response were removed.
 
-As in the proposal, the stimulus enters every model through a logistic term and the history mechanism explains the
-remaining side bias:
+The stimulus enters every model through a logistic term, and the history mechanism explains the remaining side
+bias:
 \begin{equation}
 P(c_t=\mathrm{R})=\sigma\Big(\sum_j w_j\,s_t\,\mathbf 1[|x_t|=x_j]+b+\theta\,\Delta V_t\Big),
 \label{eq:mouse}
@@ -147,8 +147,17 @@ weight per non-zero contrast level and $b$ a constant bias. These five nuisance 
 models. The two arms are the left and right choices and $r_t$ is the water reward, so $V$ is computed by the same
 code as in the simulations, and all states are reset at the start of each session. Unlike the simulated task, here
 the prior over the stimulus side switches, and reward depends on whether the choice matches the stimulus. We also
-fitted a no-history reference (stimulus term only), the classical variant ($N=32(L+2)$ units) and, as controls outside the
-proposal, Models 3 and 4 with the stickiness term added.
+fitted a no-history reference (stimulus term only), the classical variant ($N=32(L+2)$ units) and, as extra
+controls, Models 3 and 4 with the stickiness term added.
+
+\subsection{Human and rat data}
+In the human data~\cite{williams2025}, 150 participants did a two-option probabilistic reversal task at test and
+retest, with 9 reversals per session and reward rates of 0.75 and 0.23 for the better and worse stimulus. Choices
+were rebuilt from the stay, correct and previous-feedback columns (300 sessions, 44\,583 trials). In the rat
+data~\cite{alsio2019}, the better of two levers (reward rates 0.79 and 0.20) switched after 8 correct choices in a
+row, and each of 12 rats had one session at each of four doses of the D2/D3 agonist quinpirole (48 sessions,
+7\,759 trials). Reward depends only on the choice, so these models have no stimulus term. Cross-validation folds
+were sessions (2 for humans, 4 for rats), and simulations and recovery used each subject's own reversal schedule.
 
 \subsection{Model comparison on mouse data}
 For each mouse the sessions were split into five folds. Each model, including $L$ and $M\in\{2,\dots,128\}$, was
@@ -160,33 +169,32 @@ the mouse's stimulus sequence. Finally, we repeated the model recovery on such s
 
 \section{Results}
 
-\begin{figure*}[!t]
-\centering\includegraphics[width=0.9\textwidth]{fig1_sanity.pdf}
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{fig1_sanity.pdf}
 \caption{Sanity checks. (a) Q-learning ($\alpha=0.1$, $\theta=1$, 200 runs) on a fixed 0.8/0.2 task. (b) Classical
-Hopfield network, overlap between retrieved and stored pattern (cue with 10\,\% of units flipped) as a function of
-load. (c) Retrieval as a function of cue noise ($N=400$). (d) Modern network ($N=64$, 10\,\% cue noise) for four
-values of $\beta$, and the classical network of the same size.}
+Hopfield network, overlap between retrieved and stored pattern (10\,\% of cue units flipped) against load.
+(c) Retrieval against cue noise ($N=400$). (d) Modern network ($N=64$, 10\,\% cue noise) for four values of
+$\beta$, and the classical network of the same size.}
 \label{fig:sanity}
-\end{figure*}
+\end{figure}
 
 \subsection{Sanity checks}
 On a task with fixed reward probabilities the Q-values converged to the true arm values (Fig.~\ref{fig:sanity}a).
 Over the last 100 trials they averaged 0.790 and 0.191 (true values 0.8 and 0.2), with a spread across runs (0.091
 and 0.088) equal to the stationary value $\sqrt{\alpha/(2-\alpha)\,p(1-p)}=0.092$. The classical network retrieved
 patterns almost perfectly up to $P/N\approx0.12$ and failed beyond it, with the transition sharpening around the
-theoretical $0.138\,N$~\cite{amit1985} as $N$ grew (overlap at $P/N=0.20$ of 0.79, 0.68, 0.46 and 0.38 for
-$N=100$ to 800; Fig.~\ref{fig:sanity}b). Below capacity it tolerated about 30\,\% flipped cue units
-(Fig.~\ref{fig:sanity}c). The modern network with $\beta=1$ retrieved perfectly up to $P=50N$, while lower $\beta$
+theoretical $0.138\,N$~\cite{amit1985} as $N$ grew (Fig.~\ref{fig:sanity}b). Below capacity it tolerated about
+30\,\% flipped cue units (Fig.~\ref{fig:sanity}c). The modern network with $\beta=1$ retrieved perfectly up to $P=50N$, while lower $\beta$
 blurred retrieval into an average of many patterns (Fig.~\ref{fig:sanity}d), as described in~\cite{ramsauer2021}.
 
 \begin{figure*}[!t]
-\centering\includegraphics[width=0.84\textwidth]{fig2_behaviour.pdf}
-\caption{Reversal task, 100 sessions of 1000 trials per parameter setting ($\theta=6$ unless stated). (a)--(d)
-Probability of choosing the new better arm around a reversal for Q ($\alpha=0.4$), Q+$\kappa$ ($\kappa=1$), Hopfield
-($\beta=4$, $M=64$, $L=2$) and hybrid ($\lambda=0.5$). (e)--(g) Trials to recover (first post-reversal trial that
-starts a run of 5 trials with at least 4 choices of the new better arm), perseveration (fraction of old-arm choices
-in the first 10 trials) and reward rate of the Hopfield agent against $M$ for $\beta\in\{0,0.5,1,2,4,8\}$ (light to
-dark). Dashed line: best Q-learner. (h) Effect of key length. Error bars show s.e.m.\ across sessions.}
+\centering\includegraphics[width=0.78\textwidth]{fig2_behaviour.pdf}
+\caption{Reversal task, 100 sessions of 1000 trials per setting ($\theta=6$ unless stated). (a) P(new better arm)
+around a reversal for Q ($\alpha=0.4$), Q+$\kappa$ ($\kappa=1$), Hopfield ($\beta=4$, $M=64$, $L=2$) and hybrid
+($\lambda=0.5$); (b)--(d) effect of $M$, $\beta$ and $\alpha$. (e)--(g) Trials to recover (first post-reversal trial
+starting a run of 5 trials with at least 4 new-arm choices), perseveration (old-arm choices in the first 10 trials)
+and reward rate of the Hopfield agent against $M$ for $\beta\in\{0,\dots,8\}$ (light to dark); dashed: best
+Q-learner. (h) Effect of key length. Error bars: s.e.m.\ across sessions.}
 \label{fig:behaviour}
 \end{figure*}
 
@@ -204,8 +212,8 @@ that favour the old arm. Interference was strongest when the window was about as
 case the memory is out of phase with the task and the agent earns less than chance. Sharper retrieval reduced
 interference at every $M$ (at $M=32$, 16.2 trials for $\beta=0$ and 10.8 for $\beta=8$).
 
-Unexpectedly, memories spanning several blocks ($M\geq64$) adapted quickly again when retrieval was sharp (4.3
-trials at $M=128$, $\beta=8$, against 11.7 for $\beta=0$). Old episodes whose key matches the current history come
+We had not predicted that memories spanning several blocks ($M\geq64$) would adapt quickly again when retrieval was
+sharp (4.3 trials at $M=128$, $\beta=8$, against 11.7 for $\beta=0$). Old episodes whose key matches the current history come
 from the same kind of situation, for example two unrewarded choices of one arm, and so carry useful information,
 although at the cost of a lower asymptote (Fig.~\ref{fig:behaviour}c). Longer keys helped only at intermediate $M$
 (Fig.~\ref{fig:behaviour}h). The best episodic agent had the shortest memory ($M=2$, reward rate 0.687) and matched
@@ -213,18 +221,17 @@ the best Q-learner ($\alpha=0.8$, $\theta=10$, 0.686; the ceiling is 0.8). In th
 Q-learner ($\alpha=0.1$) sped up adaptation (10.7 trials at $\lambda=0$, 6.6 at $\lambda=0.5$).
 
 \subsection{Memory capacity and cue noise}
-We expected the classical memory agent to fail once the number of stored episodes exceeded about $0.14N$. It did
-not. Its reward rate depended on $M$ and not on $M/N$: networks of 8 to 256 units all did best with 4 to 8 episodes
-(reward rate 0.62 to 0.64) and all fell to chance at $M=32$ (figure in the code repository). The $0.14N$ limit
-assumes random patterns, whereas episodes here are a few distinct patterns (at most $4^{L+1}$) repeated many times,
-so retrieval fails through interference between similar episodes and a larger network does not help. In the terms
-of~\cite{chateau2024} the classical network weights episodes linearly by similarity, with no separation step, and
-it behaves like the $\beta\to0$ limit of the modern memory. Corrupting the retrieval cue lowered the reward rate of
-the modern agent gradually (0.607 to 0.577 for $\beta=8$ as the corruption probability rose from 0 to 0.5).
+We expected the classical memory agent to fail once it stored more than about $0.14N$ episodes, but its reward rate
+depended on $M$ and not on $M/N$: networks of 8 to 256 units all did best with 4 to 8 episodes (reward rate 0.62 to
+0.64) and fell to chance at $M=32$. The $0.14N$ limit assumes random patterns, whereas episodes here are a few
+distinct patterns (at most $4^{L+1}$) repeated many times, so retrieval fails through interference between similar
+episodes. Without a separation step the network weights episodes linearly by similarity~\cite{chateau2024} and
+behaves like the $\beta\to0$ limit of the modern memory. Corrupting the retrieval cue lowered the reward rate of the
+modern agent only gradually (0.607 to 0.577 for $\beta=8$, corruption 0 to 0.5).
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.7\columnwidth,trim=0 0 349 0,clip]{fig5_model_recovery.pdf}
+\includegraphics[width=0.52\columnwidth,trim=0 0 349 24,clip]{fig5_model_recovery.pdf}
 \caption{Model recovery with 100 simulated data sets per model: $P(\text{best model by BIC}\mid\text{simulated
 model})$.}
 \label{fig:recovery}
@@ -242,12 +249,11 @@ conservative direction, and incremental and episodic data were never confused wi
 \subsection{Mouse data}
 
 \begin{figure*}[!t]
-\centering\includegraphics[width=0.92\textwidth]{fig6_ibl_comparison.pdf}
-\caption{Model comparison on 14 mice. (a) Probability of a rightward choice against signed contrast in the three
-block types. Dots show the mice (mean $\pm$ s.e.m.), lines the held-out predictions of Q+$\kappa$. (b) Held-out
-log-likelihood of each model relative to the no-history model, one dot per mouse, bars show mean $\pm$ s.e.m.
-Models to the right of the dotted line are not among the four proposed. (c) Paired differences to Q+$\kappa$.
-(d) Number of mice for which each of the four proposed models fits best.}
+\centering\includegraphics[width=0.84\textwidth]{fig6_ibl_comparison.pdf}
+\caption{Model comparison on 14 mice. (a) P(rightward choice) against signed contrast per block type; dots: mice
+(mean $\pm$ s.e.m.), lines: Q+$\kappa$ held-out predictions. (b) Held-out log-likelihood over the no-history model
+(dots: mice, bars: mean $\pm$ s.e.m.; right of the dotted line: extra models). (c) Paired differences to
+Q+$\kappa$. (d) Mice best fitted by each of the four models.}
 \label{fig:iblcomp}
 \end{figure*}
 
@@ -271,22 +277,19 @@ Hopfield+$\kappa$ & 10 & $-0.3930$ & $50.1\pm7.9$ & 12 & 198 & 0.037 \\
 Hybrid+$\kappa$   & 12 & $-0.3929$ & $50.2\pm7.8$ & 13 & 0   & 0.038 \\
 \bottomrule
 \end{tabular}\\[3pt]
-\parbox{\columnwidth}{\footnotesize $k$: free parameters, including the five stimulus parameters and $M$, $L$.
-CV LL: mean held-out log-likelihood per trial. Gain: difference to the no-history model in nats per 1000 trials
-(mean $\pm$ s.e.m.\ across mice). $>$Q+$\kappa$: number of mice (of 14) in which the model beats Q+$\kappa$.
-$\Delta$BIC: summed over mice, relative to the best model. RMSE: difference between simulated and observed
-switch-aligned curves over 40 trials after a switch.}
+\parbox{\columnwidth}{\footnotesize $k$: free parameters. CV LL: held-out log-likelihood per trial. Gain: over the
+no-history model, nats per 1000 trials (mean $\pm$ s.e.m.). $>$Q+$\kappa$: mice beating Q+$\kappa$. $\Delta$BIC:
+summed over mice. RMSE: simulated vs.\ observed switch curves.}
 \end{table}
 
-The mice used the block prior: at low contrast their choices shifted towards the side that was more likely in the
-current block (Fig.~\ref{fig:iblcomp}a). Table~\ref{tab:ibl} and Fig.~\ref{fig:iblcomp}b--d summarise the
-comparison.
+The mice used the block prior: at low contrast their choices shifted towards the side more likely in the current
+block (Fig.~\ref{fig:iblcomp}a). Table~\ref{tab:ibl} and Fig.~\ref{fig:iblcomp}b--d summarise the comparison.
 
 Q-learning gained only $1.0\pm1.7$ nats per 1000 trials over the no-history model and was better in 7 of 14 mice.
 In 11 mice the learning rate was below $10^{-3}$, so the values hardly changed within a session. We think this
 reflects the task rather than the fit, because reward depends mainly on the stimulus and the reward history of a
 side says little about the block. The large gain of Model 2 over Model 1 (44.2 nats per 1000 trials, 14 of 14 mice,
-sign test $p=0.0001$) therefore comes from stickiness alone (median $\kappa=0.75$).
+sign test $p=0.0001$) comes from stickiness alone (median $\kappa=0.75$).
 
 The Hopfield model beat Q-learning in all 14 mice ($+36.1$ nats per 1000 trials, $p=0.0001$). Among the four
 proposed models, however, Q+$\kappa$ was best on average and in 9 of 14 mice, by both cross-validation and BIC. Its
@@ -294,64 +297,109 @@ lead over the Hopfield model (8.1 nats per 1000 trials) was not significant with
 although a Wilcoxon signed-rank test gave $p=0.025$. The hybrid did no better than the Hopfield model (6 of 14 mice,
 $p=0.79$), since its Q component was inactive.
 
-The fitted memory was strikingly simple. The Hopfield model chose $M=2$ in every mouse and $\beta=0$ in 12 of 14
-(at most 0.25 otherwise). With $\beta=0$ the key plays no role and \eqref{eq:hop} becomes the mean reward of each
-side over the last two trials, i.e. a brief tendency to return to a side that was just rewarded. There is thus no
-evidence for similarity-based retrieval of older episodes, and the memory beats Q-learning simply because it is fast.
-The classical variant was worse than the modern one in all mice ($-26.4$ nats per 1000 trials).
+The fitted memory was short. The Hopfield model chose $M=2$ in every mouse and $\beta=0$ in 12 of 14 (at most 0.25
+otherwise). With $\beta=0$ the key plays no role and \eqref{eq:hop} becomes the mean reward of each side over the
+last two trials, i.e. a brief tendency to return to a side that was just rewarded. This gives no evidence for
+similarity-based retrieval of older episodes, and the memory seems to beat Q-learning mainly because it changes
+faster than the fitted Q-values. The classical variant was worse than the modern one in all mice.
 
-Since stickiness was the largest single effect, we added it to Models 3 and 4. Both then beat Q+$\kappa$, in 12 of
-14 mice ($p=0.013$) and 13 of 14 ($p=0.002$), by about 5 nats per 1000 trials, roughly a ninth of the effect of
-stickiness. They did not differ from each other ($p=0.42$), the window stayed at $M=2$ or 4, and BIC per mouse
-preferred Hopfield+$\kappa$ in 9, hybrid+$\kappa$ in 4 and Q+$\kappa$ in 1 mouse.
+With stickiness added, Models 3 and 4 beat Q+$\kappa$ in 12 of 14 mice ($p=0.013$) and 13 of 14 ($p=0.002$), by
+about 5 nats per 1000 trials, roughly a ninth of the effect of stickiness, with the window at $M=2$ or 4.
 
 \begin{figure*}[!t]
-\centering\includegraphics[width=0.88\textwidth]{fig7_ibl_switch.pdf}
-\caption{Choices around block switches on 0\,\% and 6.25\,\% contrast trials (mean across mice, shading shows
-s.e.m.\ across mice). (a) Held-out one-step-ahead predictions. (b) Each fitted model performing the task on the
-mouse's own stimulus sequence (10 simulations per mouse). (c) Difference between simulation and mice.}
+\centering\includegraphics[width=0.8\textwidth]{fig7_ibl_switch.pdf}
+\caption{Choices around block switches on 0\,\% and 6.25\,\% contrast trials (mean, shading: s.e.m.\ across mice).
+(a) Held-out one-step-ahead predictions. (b) Each fitted model performing the task on the mouse's own stimulus
+sequence (10 simulations per mouse). (c) Simulation minus mice.}
 \label{fig:iblswitch}
 \end{figure*}
 
-Fig.~\ref{fig:iblswitch} shows how choices changed around a block switch. On low-contrast trials the mice chose the
-side favoured by the new block with probability 0.30 before the switch, 0.62 on the fourth trial after it and 0.70
-on trials 10 to 39. The no-history model moved only from 0.43 to 0.57 (the weak 6.25\,\% stimuli carry some
-information by themselves), Q-learning reached 0.59 and Q+$\kappa$ 0.63, while the Hopfield and hybrid models
-reached 0.67 and matched the curve most closely (RMSE 0.037 compared with 0.065 for Q+$\kappa$). Stickiness
-therefore predicts individual choices better, while the short outcome memory better captures adaptation to the
-block. None of the models is complete. All of them remain below the mice late in the block, and the memory models
-switch too abruptly (0.63 to 0.65 on the third trial, against 0.52 for the mice), which suggests integration over
-more trials than the two-trial window selected by the likelihood.
+On low-contrast trials the mice chose the side favoured by the new block with probability 0.30 before a switch,
+0.62 on the fourth trial after it and 0.70 on trials 10 to 39 (Fig.~\ref{fig:iblswitch}). The no-history model moved
+only from 0.43 to 0.57, Q-learning reached 0.59 and Q+$\kappa$ 0.63, while the Hopfield and hybrid models reached
+0.67 and matched the curve most closely (RMSE 0.037 against 0.065 for Q+$\kappa$). Stickiness therefore predicts
+individual choices better, while the short outcome memory better captures adaptation to the block. All models
+remain below the mice late in the block, and the memory models switch too abruptly (0.63 to 0.65 on the third
+trial, against 0.52 for the mice), which suggests integration over more than two trials.
 
-Model recovery on simulated mice (each fitted model performing the task on its mouse's stimulus sequence) was
-reliable. Q-learning, Q+$\kappa$ and Hopfield data were assigned to the correct model in 14 of 14 cases each, with no
-confusion between incremental and episodic models. Hybrid data went to the hybrid in 6 and to the Hopfield model in
-8 cases, as expected since the fitted hybrids are almost pure Hopfield models. The comparison between Q+$\kappa$ and
-the Hopfield memory is thus not limited by the method.
+Model recovery on simulated mice was reliable: Q-learning, Q+$\kappa$ and Hopfield data were assigned correctly in
+14 of 14 cases each, and hybrid data went to the hybrid in 6 and to the Hopfield model in 8 cases, as expected
+since the fitted hybrids are almost pure Hopfield models.
+
+\subsection{Human and rat data}
+
+\begin{table}[!t]
+\caption{Summary of the three data sets}
+\label{tab:cross}
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrcccc@{}}
+\toprule
+Data & $n$ & Trials & Wins & H$>$Q ($p$) & Rec. & $M$ \\
+\midrule
+Mice   & 14  & 142\,219 & 0/9/3/2     & 14/14 ($1.2\!\times\!10^{-4}$) & 85.7\,\% & 2 \\
+Humans & 150 & 44\,583  & 46/53/27/24 & 46/150 ($2.5\!\times\!10^{-6}$) & 61.8\,\% & 2 \\
+Rats   & 12  & 7\,759   & 2/5/3/2     & 6/12 (1.0)                     & 72.9\,\% & 2 \\
+\bottomrule
+\end{tabular}\\[3pt]
+\parbox{\columnwidth}{\footnotesize Wins: subjects best fitted by Q/Q+$\kappa$/Hopfield/hybrid (held-out
+log-likelihood). H$>$Q: subjects where Hopfield beats Q (sign test). Rec.: model recovery accuracy (BIC). $M$:
+median fitted window.}
+\end{table}
+
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{fig11_cross_dataset.pdf}
+\caption{Choices around reversals in (a) humans and (b) rats: data (black) and fitted models simulated on each
+subject's schedule (10 runs). Rat reversals follow 8 correct choices in a row, so this rule fixes the shaded
+trials.}
+\label{fig:cross}
+\end{figure}
+
+In humans no model dominated (Table~\ref{tab:cross}), but Q-learning predicted held-out choices better than the
+Hopfield model in 104 of 150 participants (sign test $p=2.5\times10^{-6}$). The higher Hopfield mean ($+13.6\pm26.1$
+nats per 1000 trials) came from a few participants: the median difference was $-32.8$, and without the three largest
+gains the mean was $-21.7$. Simulated Q-learning also followed the human curve more closely (RMSE 0.044 against
+0.064; Fig.~\ref{fig:cross}a). In rats no model was reliably better (pairwise sign tests $p\geq0.39$); Hopfield and
+Q-learning each won 6 of 12 rats ($p=1.0$) and fitted the reversal curve equally well (RMSE 0.049, 0.050).
+
+The median fitted window was again $M=2$ (142 of 150 humans, 10 of 12 rats). $\beta$ was near zero in humans
+(median 0.09) and varied more in rats (median 2.0), but two episodes leave little to retrieve. Model recovery was
+weaker than in mice: hybrid data went mostly to Q-learning (humans 113 of 150, correct 6; rats 7 of 12, correct 3),
+as did about half of the human Q+$\kappa$ data (72 of 150).
 
 \section{Discussion and Conclusion}
 In simulation, a Hopfield episodic memory adapted to reversals as well as the best incremental learner, and the two
-mechanisms could be told apart from 1000 choices. Two results were unexpected: a sharp memory spanning several blocks
-adapts quickly again, and the classical network is limited by interference between similar episodes rather than by
-its $0.14N$ capacity. For the mice the answer is mixed. The Hopfield memory clearly beat Q-learning and reproduced
-the adaptation after block switches best, yet Q-learning with stickiness predicted held-out choices at least as
-well, and the selected memory was a two-trial outcome average without similarity-based retrieval. We therefore find
-no evidence for an associative episodic memory in this task, but good evidence for a fast, short-lived outcome trace
-that adds to choice stickiness.
+could be told apart from 1000 choices. Unlike our predictions, a sharp memory spanning several blocks adapts quickly
+again, and the classical network is limited by interference between similar episodes rather than by its $0.14N$
+capacity. The mouse task is not a reversal task, since reward depends on the stimulus, which works against
+Q-learning on rewards. The human and rat tasks are true reversal tasks, and there the Hopfield memory did no better
+than Q-learning, with the same two-trial window. We did not separate engaged and disengaged states~\cite{ashwood2022},
+searched only six $(L,M)$ cells for the mouse hybrids, did not correct for multiple comparisons, and pooled four
+quinpirole doses per rat, although the drug impairs reversal learning~\cite{alsio2019}.
 
-The mouse task is not a reversal task, since reward depends on the stimulus, which works against Q-learning on
-rewards; a learner tracking the stimulus side~\cite{findling2025} would be a fairer competitor. We also did not
-separate engaged and disengaged states~\cite{ashwood2022}, searched only six $(L,M)$ cells for the hybrids, and did
-not correct pairwise tests for multiple comparisons. Testing the memory account on a true reversal task, with keys
-that include the stimulus, is a natural next step.
+\textit{Conclusion.} In mice, humans and rats the Hopfield memory never predicted choices reliably better than
+Q-learning with stickiness, and its fitted window usually held two trials. We found no support for similarity-based
+retrieval of older episodes.
 
 \section*{Code, Data and Use of AI Tools}
 Code, instructions, a demo and the results behind every figure accompany this report, and all analyses are seeded.
-The IBL data are public (CC-BY 4.0). An AI coding assistant (Claude, Anthropic) was used to implement the code from
+Code, data tables and fitted parameters: \url{https://github.com/chandranisaha/hopfield-vs-rl-reversal}.
+The IBL data are public (CC-BY 4.0). The human (Univ.\ of Reading, doi:10.17864/1947.001377) and rat (Univ.\ of
+Cambridge Apollo, doi:10.17863/CAM.80290) data are public under CC-BY 4.0. An AI coding assistant (Claude, Anthropic) was used to implement the code from
 our proposal, run the analyses, produce the figures and draft this report. Correctness was checked with unit tests
 and the sanity and recovery analyses above, and the authors are responsible for the content.
 
+\section*{Individual Contributions}
+\textit{Chandrani Saha:} literature survey and proposal; Hopfield memory models (modern and classical) and sanity
+checks; simulations of the reversal task; rat data set (cleaning, fits, model recovery); report writing.
+\textit{Inesh Roy:} Q-learning models, likelihood and fitting; parameter and model recovery; IBL mouse data pipeline
+and fits; human data set (cleaning, fits, model recovery); figures and presentation. \textit{Both, equally:}
+problem formulation, the common trial-table format, interpretation of results, final report and code review.
+
 \begin{thebibliography}{00}
+\bibitem{alsio2019} J. Alsi\"o \textit{et al.}, ``Dopamine D2-like receptor stimulation blocks negative feedback in
+visual and spatial reversal learning in the rat: behavioural and computational evidence,''
+\textit{Psychopharmacology}, vol.~236, pp.~2307--2323, 2019, doi:10.1007/s00213-019-05296-y.
 \bibitem{amit1985} D. J. Amit, H. Gutfreund, and H. Sompolinsky, ``Storing infinite numbers of patterns in a
 spin-glass model of neural networks,'' \textit{Phys. Rev. Lett.}, vol.~55, no.~14, pp.~1530--1533, 1985.
 \bibitem{ashwood2022} Z. C. Ashwood \textit{et al.}, ``Mice alternate between discrete strategies during perceptual
@@ -378,6 +426,9 @@ in mice,'' \textit{eLife}, vol.~10, e63711, 2021.
 Machine Learning (ICML)}, 2017.
 \bibitem{ramsauer2021} H. Ramsauer \textit{et al.}, ``Hopfield networks is all you need,'' in \textit{Proc. Int.
 Conf. Learning Representations (ICLR)}, 2021.
+\bibitem{williams2025} B. Williams, L. FitzGibbon, D. Brady, and A. Christakou, ``Sample size matters when
+estimating test--retest reliability of behaviour,'' \textit{Behav. Res. Methods}, vol.~57, 123, 2025,
+doi:10.3758/s13428-025-02599-1.
 \bibitem{wilson2019} R. C. Wilson and A. G. E. Collins, ``Ten simple rules for the computational modeling of
 behavioral data,'' \textit{eLife}, vol.~8, e49547, 2019.
 \end{thebibliography}
