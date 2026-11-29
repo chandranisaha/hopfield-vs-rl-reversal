@@ -188,7 +188,7 @@ theoretical $0.138\,N$~\cite{amit1985} as $N$ grew (Fig.~\ref{fig:sanity}b). Bel
 blurred retrieval into an average of many patterns (Fig.~\ref{fig:sanity}d), as described in~\cite{ramsauer2021}.
 
 \begin{figure*}[!t]
-\centering\includegraphics[width=0.78\textwidth]{fig2_behaviour.pdf}
+\centering\includegraphics[width=0.64\textwidth]{fig2_behaviour.pdf}
 \caption{Reversal task, 100 sessions of 1000 trials per setting ($\theta=6$ unless stated). (a) P(new better arm)
 around a reversal for Q ($\alpha=0.4$), Q+$\kappa$ ($\kappa=1$), Hopfield ($\beta=4$, $M=64$, $L=2$) and hybrid
 ($\lambda=0.5$); (b)--(d) effect of $M$, $\beta$ and $\alpha$. (e)--(g) Trials to recover (first post-reversal trial
@@ -231,7 +231,7 @@ modern agent only gradually (0.607 to 0.577 for $\beta=8$, corruption 0 to 0.5).
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.52\columnwidth,trim=0 0 349 24,clip]{fig5_model_recovery.pdf}
+\includegraphics[width=0.46\columnwidth,trim=0 0 349 24,clip]{fig5_model_recovery.pdf}
 \caption{Model recovery with 100 simulated data sets per model: $P(\text{best model by BIC}\mid\text{simulated
 model})$.}
 \label{fig:recovery}
@@ -249,7 +249,7 @@ conservative direction, and incremental and episodic data were never confused wi
 \subsection{Mouse data}
 
 \begin{figure*}[!t]
-\centering\includegraphics[width=0.84\textwidth]{fig6_ibl_comparison.pdf}
+\centering\includegraphics[width=0.70\textwidth]{fig6_ibl_comparison.pdf}
 \caption{Model comparison on 14 mice. (a) P(rightward choice) against signed contrast per block type; dots: mice
 (mean $\pm$ s.e.m.), lines: Q+$\kappa$ held-out predictions. (b) Held-out log-likelihood over the no-history model
 (dots: mice, bars: mean $\pm$ s.e.m.; right of the dotted line: extra models). (c) Paired differences to
@@ -307,7 +307,7 @@ With stickiness added, Models 3 and 4 beat Q+$\kappa$ in 12 of 14 mice ($p=0.013
 about 5 nats per 1000 trials, roughly a ninth of the effect of stickiness, with the window at $M=2$ or 4.
 
 \begin{figure*}[!t]
-\centering\includegraphics[width=0.8\textwidth]{fig7_ibl_switch.pdf}
+\centering\includegraphics[width=0.66\textwidth]{fig7_ibl_switch.pdf}
 \caption{Choices around block switches on 0\,\% and 6.25\,\% contrast trials (mean, shading: s.e.m.\ across mice).
 (a) Held-out one-step-ahead predictions. (b) Each fitted model performing the task on the mouse's own stimulus
 sequence (10 simulations per mouse). (c) Simulation minus mice.}
@@ -348,7 +348,7 @@ median fitted window.}
 \end{table}
 
 \begin{figure}[!t]
-\centering\includegraphics[width=\columnwidth]{fig11_cross_dataset.pdf}
+\centering\includegraphics[width=0.92\columnwidth]{fig11_cross_dataset.pdf}
 \caption{Choices around reversals in (a) humans and (b) rats: data (black) and fitted models simulated on each
 subject's schedule (10 runs). Rat reversals follow 8 correct choices in a row, so this rule fixes the shaded
 trials.}
@@ -357,8 +357,7 @@ trials.}
 
 In humans no model dominated (Table~\ref{tab:cross}), but Q-learning predicted held-out choices better than the
 Hopfield model in 104 of 150 participants (sign test $p=2.5\times10^{-6}$). The higher Hopfield mean ($+13.6\pm26.1$
-nats per 1000 trials) came from a few participants: the median difference was $-32.8$, and without the three largest
-gains the mean was $-21.7$. Simulated Q-learning also followed the human curve more closely (RMSE 0.044 against
+nats per 1000 trials) came from a few participants (median $-32.8$). Simulated Q-learning also followed the human curve more closely (RMSE 0.044 against
 0.064; Fig.~\ref{fig:cross}a). In rats no model was reliably better (pairwise sign tests $p\geq0.39$); Hopfield and
 Q-learning each won 6 of 12 rats ($p=1.0$) and fitted the reversal curve equally well (RMSE 0.049, 0.050).
 
@@ -382,11 +381,10 @@ Q-learning with stickiness, and its fitted window usually held two trials. We fo
 retrieval of older episodes.
 
 \section*{Code, Data and Use of AI Tools}
-Code, instructions, a demo and the results behind every figure accompany this report, and all analyses are seeded.
-Code, data tables and fitted parameters: \url{https://github.com/chandranisaha/hopfield-vs-rl-reversal}.
-The IBL data are public (CC-BY 4.0). The human (Univ.\ of Reading, doi:10.17864/1947.001377) and rat (Univ.\ of
-Cambridge Apollo, doi:10.17863/CAM.80290) data are public under CC-BY 4.0. An AI coding assistant helped with some
-parts of the code and some text; all analyses and reporting were checked by us.
+Code, a demo, data tables and fitted parameters: \url{https://github.com/chandranisaha/hopfield-vs-rl-reversal}.
+All data are public under CC-BY 4.0 (IBL; Univ.\ of Reading, doi:10.17864/1947.001377; Univ.\ of Cambridge,
+doi:10.17863/CAM.80290). An AI coding assistant helped with some parts of the code and some text; all analyses and
+reporting were checked by us.
 
 \section*{Individual Contributions}
 \textit{Chandrani Saha:} literature survey and proposal; Hopfield memory models (modern and classical) and sanity
@@ -395,6 +393,7 @@ checks; simulations of the reversal task; rat data set (cleaning, fits, model re
 and fits; human data set (cleaning, fits, model recovery); figures and presentation. \textit{Both, equally:}
 problem formulation, the common trial-table format, interpretation of results, final report and code review.
 
+\clearpage
 \begin{thebibliography}{00}
 \bibitem{alsio2019} J. Alsi\"o \textit{et al.}, ``Dopamine D2-like receptor stimulation blocks negative feedback in
 visual and spatial reversal learning in the rat: behavioural and computational evidence,''
