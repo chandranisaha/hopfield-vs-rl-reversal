@@ -21,7 +21,7 @@ International Brain Laboratory (IBL), of 150 humans and of 12 rats on reversal t
 ## Quick start
 
 ```bash
-python -m venv .venv
+python -m venv .venv               # Linux/macOS: python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m pytest tests -q          # 28 tests, a few seconds
@@ -70,7 +70,7 @@ The cleaned IBL table `data/ibl_trials.csv.gz` is committed, so running script 4
 Python 3.10 or newer.
 
 ```bash
-python -m venv .venv
+python -m venv .venv               # Linux/macOS: python3 -m venv .venv
 .venv\Scripts\activate            # Windows   (Linux/macOS: source .venv/bin/activate)
 pip install -r requirements.txt
 ```
@@ -119,16 +119,20 @@ Run the scripts in order from the project root. Each one writes its numbers to
 | 9 | `python scripts/09_dataset_figures.py --dataset human` | the same for the humans → `results/human_summary.json`, `figures/fig9_human_*` | approx. 30 s† |
 | 10 | `python scripts/10_dataset_recovery.py --dataset rat` | model recovery on the rat task → `results/rat_recovery.json`, `figures/rat_recovery.pdf` | approx. 20 s† |
 | 10 | `python scripts/10_dataset_recovery.py --dataset human` | model recovery on the human task → `results/human_recovery.json`, `figures/human_recovery.pdf` | approx. 2 min† |
-| 11 | `python scripts/11_cross_dataset_figure.py` | reversal curves of humans and rats with the Q-learning and Hopfield simulations (Fig. 6 of the report) → `figures/fig11_cross_dataset.pdf` | |
+| 11 | `python scripts/11_cross_dataset_figure.py` | reversal curves of humans and rats with the Q-learning and Hopfield simulations (Fig. 6 of the report) → `figures/fig11_cross_dataset.pdf` | approx. 2 s† |
 
 \* on a 12-thread laptop with 6 worker processes. † on a 14-core PC, also with 6
 worker processes. Set the environment variable
 `HRL_WORKERS` to change the number of worker processes (each needs about 200 MB of
 memory). Scripts 2, 3, 7 and 10 accept `--plot-only` to redraw figures from stored
-results; scripts 1–3, 5 and 8 accept `--quick` for a fast, low-precision test run. Scripts 5,
+results; scripts 6, 9 and 11 only read stored fits and are always fast. Scripts 1–3, 5
+and 8 accept `--quick` for a fast, low-precision test run; its outputs get a `_quick`
+suffix (ignored by git), so the committed results are never overwritten. Scripts 5,
 7, 8 and 10 are resumable: finished fits are stored in `results/ibl/parts/`,
 `results/ibl_recovery_parts/` and `results/<dataset>/parts/` and skipped when the script
-is started again. Keep the computer awake while script 5 runs.
+is started again. Keep the computer awake while script 5 runs. Redrawing a figure
+rewrites its PDF even when nothing changed (new date stamp and font data), so git may
+show committed PDFs as modified after a run.
 
 ### Figures in the report
 
@@ -246,9 +250,11 @@ cleaning steps for each are in its `SOURCE.md`.
 
 The cleaned tables are committed and scripts 8–10 (see the run order above) read them
 directly. The raw downloads are not committed on purpose (`data/<dataset>/raw/` is
-ignored by git); get them from the DOI given in each `SOURCE.md`, put them in
-`data/<dataset>/raw/`, and rebuild the cleaned tables with `hopfield_rl/human.py` and
-`hopfield_rl/rat.py`:
+ignored by git); get them from the DOI given in each `SOURCE.md`. From the human
+`Data.zip` only `Data/Raw/RL_Data_Retest_R_wo.txt` is needed, and from the rat
+`Alsio 2019 Psychopharm.zip` only `Alsio_2019_quinpirole_PRL.csv`; put each file
+directly in `data/human/raw/` or `data/rat/raw/` and rebuild the cleaned tables with
+`hopfield_rl/human.py` and `hopfield_rl/rat.py`:
 
 ```bash
 python -c "from hopfield_rl import human; human.build('data/human/raw/RL_Data_Retest_R_wo.txt', 'data/human/trials.csv.gz')"
