@@ -35,7 +35,8 @@ data/                   IBL trial table (created by scripts/04_download_ibl.py)
 results/                numbers behind every figure (JSON / NPZ)
 figures/                all figures (PDF + PNG)
 report/                 the report (LaTeX source + PDF)
-docs/                   project proposal and presentation slides
+docs/                   project proposal
+presentation/           presentation slides (Beamer PDF)
 ```
 
 ## Setup
@@ -45,7 +46,7 @@ Python 3.10 or newer.
 ```bash
 python -m venv .venv
 .venv\Scripts\activate            # Windows   (Linux/macOS: source .venv/bin/activate)
-pip install -r requirements.txt
+pip install "numpy>=1.26" "scipy>=1.11" "matplotlib>=3.8" "pandas>=2.0" "pyarrow>=14" "ONE-api>=3.0" "pytest>=7"
 python -m pytest tests -q         # 20 tests, about 10 s
 ```
 
