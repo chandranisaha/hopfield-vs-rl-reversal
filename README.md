@@ -158,3 +158,39 @@ to Models 3 and 4.
   the choice curve after block switches best.
 * **Recovery on the mouse task.** Q, Q + stickiness and Hopfield are identified in
   14/14 synthetic mice each; the hybrid is confused with Hopfield (6/14 correct).
+
+## Human and rat data
+
+Two more data sets, both from true probabilistic reversal tasks with no stimulus term,
+are cleaned into one common trial table (`hopfield_rl/datasets.py`: columns
+`subject, session, trial, choice, reward, better_arm`). Source, licence, citation and
+cleaning steps for each are in its `SOURCE.md`.
+
+* **Humans** (`data/human/`): Williams et al. (2025), University of Reading,
+  CC-BY 4.0. 150 participants, test and retest, 44,583 trials, 9 reversals per session,
+  reward 0.75 / 0.23.
+* **Rats** (`data/rat/`): Alsiö et al. (2019), University of Cambridge, CC-BY 4.0.
+  12 rats, one session per quinpirole dose (0, 0.025, 0.1, 0.25 mg/kg), 7,759 trials,
+  reversal after 8 correct choices in a row, reward 0.79 / 0.20.
+
+```bash
+python scripts/08_fit_dataset.py --dataset human        # or --dataset rat
+python scripts/09_dataset_figures.py --dataset human    # results/human_summary.json, figures/fig9_human_*
+python scripts/10_dataset_recovery.py --dataset human   # results/human_recovery.json
+```
+
+The rat figures are `figures/fig10_rat_*`. Raw downloads go in `data/<dataset>/raw/`
+(ignored by git); `hopfield_rl/human.py` and `hopfield_rl/rat.py` rebuild the tables.
+
+* **Humans (2-fold CV over test and retest).** Q-learning and Q + stickiness win most
+  participants (46 and 53 of 150 among the four proposed models; Hopfield 27, hybrid 24).
+  Paired, Q-learning predicts held-out choices better than the Hopfield model in 104/150
+  participants (sign test p < 10⁻⁵). The Hopfield model has the best mean only because
+  of a few participants where it gains a lot. The fitted memory again uses M = 2 with
+  β close to 0, a short outcome average.
+* **Rats (4-fold CV over doses).** No model is reliably better: Q + stickiness has the
+  best mean and wins 5 of 12 rats, and Hopfield vs Q-learning is 6 to 6 (p = 1.0).
+  Learning is very fast (median α = 0.90) and the memory uses M = 2.
+* **Recovery on these tasks.** Q-learning and Hopfield are identified well (humans
+  148/150 and 139/150, rats 12/12 each). The hybrid is mostly mistaken for Q-learning
+  (6/150 and 3/12 correct), so these data cannot separate the hybrid from Q-learning.
