@@ -67,6 +67,6 @@ def panel_label(ax, letter):
 
 def save(fig, path_without_ext):
     os.makedirs(os.path.dirname(path_without_ext), exist_ok=True)
-    fig.savefig(path_without_ext + ".pdf")
+    fig.savefig(path_without_ext + ".pdf", metadata={"CreationDate": None})   # no date stamp, so a redraw gives the same file
     fig.savefig(path_without_ext + ".png", dpi=200)
     plt.close(fig)
