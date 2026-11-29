@@ -20,9 +20,10 @@ from hopfield_rl.plotting import (ACCENT, INK2, MODEL_COLORS, MUTED, panel_label
                                   seq_colors, set_style)
 
 QUICK = "--quick" in sys.argv
+Q = "_quick" if QUICK else ""          # quick runs never overwrite the committed results
 PLOT_ONLY = "--plot-only" in sys.argv
 ONLY = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
-OUT = os.path.join(RESULTS, "behaviour.json")
+OUT = os.path.join(RESULTS, f"behaviour{Q}.json")
 
 THETA = 6.0
 MS = [2, 4, 8, 16, 32, 64, 128]
@@ -193,7 +194,7 @@ def figure_behaviour(res):
     ax.set(xlabel="memory window M", ylabel="reward rate", title="Key length L (β = 4)")
     ax.legend(loc="lower left", fontsize=6)
     panel_label(ax, "H")
-    save(fig, os.path.join(FIGURES, "fig2_behaviour"))
+    save(fig, os.path.join(FIGURES, "fig2_behaviour" + Q))
 
 
 def figure_capacity(res):
@@ -245,7 +246,7 @@ def figure_capacity(res):
            title="Cue noise (M = 16, L = 2)")
     ax.legend(fontsize=5.5, loc="lower left")
     panel_label(ax, "D")
-    save(fig, os.path.join(FIGURES, "fig3_capacity_behaviour"))
+    save(fig, os.path.join(FIGURES, "fig3_capacity_behaviour" + Q))
 
 
 def summary(res):

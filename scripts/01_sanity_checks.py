@@ -24,6 +24,7 @@ from hopfield_rl.plotting import ACCENT, INK2, MODEL_COLORS, panel_label, plt, s
 from hopfield_rl.simulate import run_session
 
 QUICK = "--quick" in sys.argv
+Q = "_quick" if QUICK else ""          # quick runs never overwrite the committed results
 LOADS = np.round(np.arange(0.02, 0.3001, 0.02), 2)
 NOISES = np.round(np.arange(0.0, 0.5001, 0.05), 2)
 
@@ -130,7 +131,7 @@ def main():
     }
 
     os.makedirs(RESULTS, exist_ok=True)
-    with open(os.path.join(RESULTS, "sanity.json"), "w") as f:
+    with open(os.path.join(RESULTS, f"sanity{Q}.json"), "w") as f:
         json.dump(results, f, indent=1)
 
     # ------------------------------------------------------------ figure
@@ -179,7 +180,7 @@ def main():
            title=f"Modern (N = {N_mod})")
     ax.legend(loc="center right", fontsize=5.5, handlelength=1.2)
     panel_label(ax, "D")
-    save(fig, os.path.join(FIGURES, "fig1_sanity"))
+    save(fig, os.path.join(FIGURES, "fig1_sanity" + Q))
     print(json.dumps(results["q_convergence"], indent=1))
     print("modern overlaps:", {b: np.round(mod[b][:, 0], 3).tolist() for b in betas})
     print("classical N=64:", np.round(cls_small[:, 0], 3).tolist())

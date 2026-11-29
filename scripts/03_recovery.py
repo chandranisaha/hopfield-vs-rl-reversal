@@ -26,8 +26,9 @@ from hopfield_rl.plotting import (INK, INK2, MODEL_COLORS, MUTED, SEQ_CMAP, pane
                                   set_style)
 
 QUICK = "--quick" in sys.argv
+Q = "_quick" if QUICK else ""          # quick runs never overwrite the committed results
 PLOT_ONLY = "--plot-only" in sys.argv
-OUT = os.path.join(RESULTS, "recovery.json")
+OUT = os.path.join(RESULTS, f"recovery{Q}.json")
 MODELS4 = ["Q", "QK", "HOP", "HYB"]
 LABEL = {"Q": "Q-learning", "QK": "Q + stickiness", "HOP": "Hopfield", "HYB": "Hybrid"}
 SYMBOL = {"alpha": "α", "theta": "θ", "kappa": "κ", "beta": "β", "lam": "λ", "L": "L", "M": "M"}
@@ -89,7 +90,7 @@ def summarise(res):
     summary["confusion"]["bic_family"] = {
         "rows_cols": ["incremental (Q, Q+kappa)", "episodic (Hopfield, Hybrid)"],
         "p_fit_given_sim": (fam / fam.sum(axis=1, keepdims=True)).tolist()}
-    with open(os.path.join(RESULTS, "recovery_summary.json"), "w") as f:
+    with open(os.path.join(RESULTS, f"recovery_summary{Q}.json"), "w") as f:
         json.dump(summary, f, indent=1)
     return summary
 
@@ -134,7 +135,7 @@ def figure_parameters(res, summary):
         ax.axis("off")
     fig.supxlabel("true (simulated) value", fontsize=8, color=INK2)
     fig.supylabel("recovered (fitted) value", fontsize=8, color=INK2)
-    save(fig, os.path.join(FIGURES, "fig4_parameter_recovery"))
+    save(fig, os.path.join(FIGURES, "fig4_parameter_recovery" + Q))
 
 
 def heat(ax, P, title, xlabel, ylabel):
@@ -165,7 +166,7 @@ def figure_models(summary):
          "Confusion matrix (AIC)", "best-fitting model", "simulated model")
     for ax, letter in zip(axes, "ABC"):
         panel_label(ax, letter)
-    save(fig, os.path.join(FIGURES, "fig5_model_recovery"))
+    save(fig, os.path.join(FIGURES, "fig5_model_recovery" + Q))
 
 
 def main():
