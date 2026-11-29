@@ -1,0 +1,314 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+\usetheme{Madrid}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{bibliography item}[text]
+\setbeamercolor{bibliography entry author}{fg=black}
+\setbeamercolor{bibliography entry title}{fg=black}
+\setbeamercolor{bibliography entry location}{fg=black}
+\setbeamercolor{bibliography entry note}{fg=black}
+\graphicspath{{../figures/}}
+
+\title[Hopfield Memory vs Incremental RL]{Do Hopfield Episodic Memories Explain Adaptation in Reversal Learning Better than Incremental RL?}
+\author[IIIT Hyderabad]{Chandrani Saha (2024113002) \and Inesh Roy (2024112015)}
+\institute[]{International Institute of Information Technology, Hyderabad}
+\date[INCM 2026]{Introduction to Neural and Cognitive Modelling, 2026\\[6pt]
+  {\small Code: \href{https://github.com/chandranisaha/hopfield-vs-rl-reversal}{github.com/chandranisaha/hopfield-vs-rl-reversal}}}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents
+\end{frame}
+
+\section{Introduction and Literature}
+
+\begin{frame}{Motivation}
+  \begin{itemize}
+    \item In a reversal task the better of two options switches without warning
+    \item Two common explanations of how animals adapt:
+      \begin{itemize}
+        \item \textbf{Incremental RL}: one running value per option, updated by prediction errors (Q-learning)
+        \item \textbf{Episodic memory}: store individual past episodes, recall the ones similar to now
+      \end{itemize}
+    \item Both have support in human and animal work
+    \item Hopfield networks are the standard model of associative memory, so they are a natural way to build the episodic account
+    \item We wanted to see which account fits real choices better
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Literature Survey}
+  \begin{itemize}
+    \item \textbf{Classical Hopfield network}: patterns stored in Hebbian weights; capacity $\approx 0.138N$
+    \item \textbf{Modern Hopfield networks}: softmax retrieval, much larger capacity, retrieval sharpness set by $\beta$
+    \item \textbf{Episodic control in RL}: choose actions by looking up similar past episodes
+    \item \textbf{Chateau-Laurent \& Alexandre}: neural episodic control is a special case of a Universal Hopfield Network
+    \item \textbf{IBL mouse task}: standardised task with switching blocks; mice use the block prior
+  \end{itemize}
+  Gap: the Hopfield/episodic control link is theoretical; it has not been fitted to animal choices against Q-learning.
+\end{frame}
+
+\section{Problem Statement}
+
+\begin{frame}{Problem Statement}
+  \begin{block}{Question}
+    Does a Hopfield episodic memory explain adaptation after a switch better than incremental RL, or in combination with it?
+  \end{block}
+  Objectives:
+  \begin{enumerate}
+    \item Implement RL and Hopfield-memory agents and compare them on a probabilistic reversal task
+    \item Check that the models and their parameters can be identified from choices
+    \item Fit the models to real mouse data (IBL) and compare them on held-out sessions
+    \item Repeat on humans: Williams et al.\ 2025, 150 participants, test and retest
+    \item Repeat on rats: Alsi\"o et al.\ 2019, 12 rats, probabilistic reversal learning
+  \end{enumerate}
+  Hypothesis: small memory window $\Rightarrow$ fast adaptation; large window or low $\beta$ $\Rightarrow$ interference from old episodes
+\end{frame}
+
+\section{Proposed Solution}
+
+\begin{frame}{Models}
+  \begin{itemize}
+    \item \textbf{Model 1, Q-learning} $(\alpha,\theta)$: $Q(c_t) \leftarrow Q(c_t) + \alpha\,(r_t - Q(c_t))$,\quad $P(c=k) \propto e^{\theta Q(k)}$
+    \item \textbf{Model 2, Q + perseveration} $(\alpha,\theta,\kappa)$: bonus $\kappa$ on the previous choice
+    \item \textbf{Model 3, Hopfield episodic memory} $(\beta,M,L,\theta)$: modern (softmax) or classical (Hebbian) version
+    \item \textbf{Model 4, Hybrid} $(\alpha,\theta,\beta,M,L,\lambda)$: $V = (1-\lambda)\,Q + \lambda\,V_{\mathrm{epi}}$
+  \end{itemize}
+  \begin{itemize}
+    \item All agents use the same \texttt{choose()} / \texttt{update()} interface
+    \item For mouse data: extra logistic term for the stimulus (one weight per contrast + bias)
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Hopfield Episodic Memory}
+  \begin{columns}[c]
+    \begin{column}{0.6\textwidth}
+      \begin{itemize}
+        \item Each trial stores an episode: key $k_t$ = last $L$ (choice, reward) pairs (one-hot), value $(c_t, r_t)$
+        \item Query $q_t$ = current history; keep last $M$ episodes
+        \item Retrieval and value:
+      \end{itemize}
+      \[
+        w_i = \frac{e^{\beta k_i^{\top} q_t}}{\sum_j e^{\beta k_j^{\top} q_t}}, \qquad
+        V(a) = \frac{\sum_i w_i r_i \mathbf{1}[c_i = a]}{\sum_i w_i \mathbf{1}[c_i = a] + \epsilon}
+      \]
+      \begin{itemize}
+        \item $\beta = 0$: average over the window; large $\beta$: only best matches count
+        \item Classical version: same patterns in a Hebbian net, value read from reward units after convergence
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \centering
+      \includegraphics[height=5.2cm,trim=355 179 31 0,clip]{demo.pdf}\\[4pt]
+      {\small Retrieval weights for a low and a high $\beta$}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Methodology}
+  \begin{itemize}
+    \item \textbf{Task}: two arms, $p = 0.8/0.2$, better arm switches every 20--40 trials, 1000 trials
+    \item \textbf{Fitting}: exact likelihood with analytic gradients, L-BFGS-B (\texttt{scipy.optimize}), multiple random starts, grid search over $L$ and $M$
+    \item \textbf{Recovery}: 100 simulated data sets per model, all models refitted, best model by BIC
+    \item \textbf{Real data}: IBL biased-block task
+      \begin{itemize}
+        \item 14 mice, 9 labs, 208 sessions, 142,219 trials
+        \item 5-fold cross-validation over sessions, BIC as a second check, sign test across mice
+      \end{itemize}
+    \item \textbf{Human data}: Williams et al.\ 2025, 150 participants, test and retest
+    \item \textbf{Rat data}: Alsi\"o et al.\ 2019, 12 rats, probabilistic reversal learning
+    \item Implemented in Python (NumPy, SciPy, pandas, Matplotlib); 28 unit tests
+  \end{itemize}
+\end{frame}
+
+\section{Results}
+
+\begin{frame}{Results: Sanity Checks and Model Recovery}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[height=4.4cm,trim=0 0 262 0,clip]{fig1_sanity.pdf}
+      \begin{itemize}
+        \item Classical Hopfield net breaks down around $P/N \approx 0.14$, as expected from theory
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \includegraphics[height=4.4cm,trim=0 0 349 0,clip]{fig5_model_recovery.pdf}
+      \begin{itemize}
+        \item BIC picks the generating model in 92.5\% of 400 data sets (99 / 99 / 100 / 72\% for Models 1--4)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Results: Reversal Task}
+  \begin{columns}[c]
+    \begin{column}{0.555\paperwidth}
+      \centering
+      \includegraphics[width=\linewidth]{fig2_behaviour.pdf}
+    \end{column}
+    \begin{column}{0.36\paperwidth}
+      \small
+      \begin{itemize}
+        \item Trials to recover rise from 3.3 ($M = 2$) to 16.2 ($M = 32$) with $\beta = 0$
+        \item Sharper retrieval reduces interference
+        \item Best Hopfield agent ($M = 2$): reward rate 0.687 vs 0.686 for best Q-learner
+        \item Unexpected: sharp memory with very large $M$ adapts fast again (4.3 trials at $M = 128$, $\beta = 8$)
+        \item Classical memory limited by interference between similar episodes, not by $0.14N$
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Results: Model Comparison on Mouse Data}
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig6_ibl_comparison.pdf}
+  \begin{itemize}
+    \item Plain Q-learning barely better than a no-history model (7/14 mice)
+    \item Hopfield beats Q-learning in 14/14 mice
+    \item Q+$\kappa$ best of the four proposed models in 9/14 mice (vs Hopfield: sign test $p = 0.42$)
+    \item Adding $\kappa$ to Hopfield / hybrid: better than Q+$\kappa$ in 12/14 and 13/14 mice
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Results: Behaviour Around Block Switches}
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig7_ibl_switch.pdf}
+  \begin{itemize}
+    \item Mice: P(choice to new block side) goes from 0.30 to 0.70 on low-contrast trials
+    \item Simulated Hopfield / hybrid reach 0.67, Q+$\kappa$ 0.63, Q-learning 0.59
+    \item Fitted memory: $M = 2$ in all mice, $\beta = 0$ in 12/14, i.e.\ a two-trial outcome average
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Humans and rats: true reversal tasks}
+  \begin{columns}[c]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \footnotesize
+      \begin{tabular}{lcc}
+        \toprule
+        & Humans & Rats \\
+        \midrule
+        Subjects & 150 & 12 \\
+        Trials & 44,583 & 7,759 \\
+        Q-learning vs Hopfield (subjects) & 104 vs 46 & 6 vs 6 \\
+        Best fit (CV): Q+$\kappa$ / Q & 53 / 46 & 5 / 2 \\
+        Best fit (CV): Hopfield / hybrid & 27 / 24 & 3 / 2 \\
+        Hybrid data recovered as Q & 113/150 & 7/12 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \includegraphics[height=4.0cm,trim=375 0 0 0,clip]{fig9_human_comparison.pdf}\\
+      {\scriptsize Humans: best model per participant}
+    \end{column}
+  \end{columns}
+  \vspace{2pt}
+  \begin{itemize}
+    \item Humans: Q-learning beats Hopfield in 104/150 participants (sign test $p = 2.5\times10^{-6}$)
+    \item Rats: no reliable difference (Hopfield vs Q-learning 6 vs 6); Q+$\kappa$ best on average
+    \item Both: fitted Hopfield memory $M = 2$ (142/150 humans, 10/12 rats), $\beta$ near 0 in humans; the hybrid is mostly recovered as Q-learning
+  \end{itemize}
+\end{frame}
+
+\section{Discussion}
+
+\begin{frame}{Discussion}
+  \begin{itemize}
+    \item Simulation: episodic memory adapts as well as Q-learning and the two can be told apart
+    \item Mice: Hopfield model beats plain Q-learning, but not Q-learning with stickiness
+    \item The memory the data select has no similarity-based retrieval, so no evidence for associative episodic memory in this task
+    \item Best fit overall: stickiness + short-lived outcome trace
+    \item Across mice, humans and rats the choices are explained by a fast, short outcome trace, not similarity-based episodic retrieval; on true reversal tasks the Hopfield advantage seen in mice disappears
+  \end{itemize}
+  \textbf{Limitations}
+  \begin{itemize}
+    \item IBL task is not a pure reversal task (reward depends on the stimulus); the human and rat tasks are true reversal tasks
+    \item Memory key does not include the stimulus
+    \item No engaged / disengaged state split (GLM-HMM)
+    \item Hybrids searched in 6 $(L, M)$ cells only; no multiple-comparison correction
+  \end{itemize}
+\end{frame}
+
+\section{Novelty and Contribution}
+
+\begin{frame}{Novelty and Contribution}
+  \begin{itemize}
+    \item Turned the Hopfield view of episodic control into fitted choice models with an exact likelihood {\small (extends Lengyel \& Dayan 2007; Blundell et al.\ 2016; Chateau-Laurent \& Alexandre 2024)}
+    \item Compared episodic and incremental models on real mouse data with held-out sessions, not only in simulation {\small (data: IBL 2021)}
+    \item Showed that for behaviour the classical network is limited by interference between repeated episodes, not by its storage capacity {\small (extends Amit et al.\ 1985; Ramsauer et al.\ 2021)}
+    \item Checked identifiability (parameter and model recovery) on both the simulated task and the mouse task before interpreting fits {\small (following Wilson \& Collins 2019)}
+    \item Tested the models on three species (mice, humans, rats)
+  \end{itemize}
+\end{frame}
+
+\section{Individual Contribution}
+
+\begin{frame}{Individual Contribution}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Chandrani Saha}
+      \begin{itemize}
+        \item Literature survey and proposal
+        \item Hopfield memory models and sanity checks
+        \item Simulations on the reversal task
+        \item Rat data set (cleaning, fits, recovery)
+        \item Report writing
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Inesh Roy}
+      \begin{itemize}
+        \item Q-learning models, likelihood and fitting
+        \item Parameter and model recovery
+        \item IBL data pipeline and mouse fits
+        \item Human data set (cleaning, fits, recovery)
+        \item Figures and presentation
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{8pt}
+  Both, equally: problem formulation, common trial-table format, interpretation of results, final report and code review
+\end{frame}
+
+\begin{frame}{References}
+  \scriptsize
+  \begin{thebibliography}{99}
+    \setlength{\itemsep}{-2pt}
+    \setlength{\parsep}{0pt}
+    \setlength{\parskip}{0pt}
+    \bibitem{alsio} J. Alsi\"o et al. Dopamine D2-like receptor stimulation blocks negative feedback in visual and spatial reversal learning in the rat: behavioural and computational evidence. \emph{Psychopharmacology} 236:2307--2323, 2019.
+    \bibitem{amit} D. J. Amit, H. Gutfreund, H. Sompolinsky. Storing infinite numbers of patterns in a spin-glass model of neural networks. \emph{Phys. Rev. Lett.} 55, 1985.
+    \bibitem{ashwood} Z. C. Ashwood et al. Mice alternate between discrete strategies during perceptual decision-making. \emph{Nat. Neurosci.} 25, 2022.
+    \bibitem{blundell} C. Blundell et al. Model-free episodic control. arXiv:1606.04460, 2016.
+    \bibitem{chateau} H. Chateau-Laurent, F. Alexandre. Relating Hopfield networks to episodic control. \emph{NeurIPS}, 2024.
+    \bibitem{findling} C. Findling et al. (IBL). Brain-wide representations of prior information in mouse decision-making. \emph{Nature} 645, 2025.
+    \bibitem{gershman} S. J. Gershman, N. D. Daw. Reinforcement learning and episodic memory in humans and animals. \emph{Annu. Rev. Psychol.} 68, 2017.
+    \bibitem{hopfield} J. J. Hopfield. Neural networks and physical systems with emergent collective computational abilities. \emph{PNAS} 79, 1982.
+    \bibitem{ibl} The International Brain Laboratory. Standardized and reproducible measurement of decision-making in mice. \emph{eLife} 10, 2021.
+    \bibitem{krotov} D. Krotov, J. J. Hopfield. Dense associative memory for pattern recognition. \emph{NeurIPS}, 2016.
+    \bibitem{lengyel} M. Lengyel, P. Dayan. Hippocampal contributions to control: the third way. \emph{NeurIPS}, 2007.
+    \bibitem{pritzel} A. Pritzel et al. Neural episodic control. \emph{ICML}, 2017.
+    \bibitem{ramsauer} H. Ramsauer et al. Hopfield networks is all you need. \emph{ICLR}, 2021.
+    \bibitem{williams} B. Williams, L. FitzGibbon, D. Brady, A. Christakou. Sample size matters when estimating test-retest reliability of behaviour. \emph{Behav. Res. Methods} 57:123, 2025.
+    \bibitem{wilson} R. C. Wilson, A. G. E. Collins. Ten simple rules for the computational modeling of behavioral data. \emph{eLife} 8, 2019.
+  \end{thebibliography}
+\end{frame}
+
+\begin{frame}
+  \centering
+  {\Large Thank you!}\\[10pt]
+  Questions?
+\end{frame}
+
+\end{document}
